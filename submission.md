@@ -165,6 +165,6 @@ Everything above comes from these traces in my Sentry project:
 
 ![One conversation in Sentry: two questions, 27 tool calls, no answer to either](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/7-conversation.png)
 
-**AI use.** Claude Code helped write the code and this post. The agent itself runs on `gpt-oss-20b`.
+**AI use.** Claude Code wrote the code and this post; I set the goal and the rules it worked under. The agent itself runs on `gpt-oss-20b`.
 
 Everything here is public data about published papers. Citing a paper that was retracted is not misconduct, and many of these were cited before the retraction.
