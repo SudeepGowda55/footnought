@@ -24,7 +24,7 @@ I ran it on 16 real papers with two questions each, so 32 turns per batch. A scr
 
 ## Code
 
-[REPOSITORY LINK]
+https://github.com/SudeepGowda55/footnought
 
 ## How I Traced My Agent with Sentry
 
@@ -36,7 +36,7 @@ I used the Python SDK (3.1.0) with manual spans, following Sentry's `gen_ai` con
 - Both questions about a paper share one conversation ID, so they read as one chat in Conversations.
 - Each batch is its own Sentry environment, so I can switch between before and after with the environment filter.
 
-[SCREENSHOT 1: Agents dashboard, environment 1-before]
+![Sentry Agents dashboard for the first version: 32 agent runs, 255 tool calls](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/1-agents-before.png)
 
 ## What the Traces Showed
 
@@ -65,9 +65,9 @@ The reasoning on the chat spans is the interesting part. At step 8 it says:
 
 It wrote that, and called `find_doi` with the same text. At step 9 it did check the other DOIs, and found the retracted paper. Then it went back to the same search, five more times, until it ran out of steps. It never told me about the retraction.
 
-[SCREENSHOT 2: trace 9857e097, AI Spans, the column of identical find_doi calls]
+![Trace 9857e097 in Sentry: a column of find_doi calls, all searching for the same reference](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/2-same-search.png)
 
-[SCREENSHOT 3: the same trace, the chat span with 2,575 input tokens, whose reasoning says "We need to break out"]
+![The same trace. The model's thinking says it is stuck in a loop and needs to break out; the next call is the same search](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/3-break-out.png)
 
 The bug was mine. My loop kept the model's tool calls in the history but threw its reasoning away. So each step saw the search and its result, but not the thought "that did not work, move on". The next step began again from "We need to check each reference". Across the batch, 118 of 255 tool calls repeated a lookup already made in that turn.
 
@@ -83,7 +83,7 @@ I found this with a small probe before I ran the batches, and then traced it pro
 | Bedrock, OpenAI-style endpoint | 411 | **411** |
 | Bedrock, Converse API | 410 | 629 |
 
-[SCREENSHOT 4: trace 2eecc12061384bd991970a598579a3f9, where the input messages contain the reasoning but the call is still 411 tokens]
+![Trace 2eecc120: the recorded input attribute holds the reasoning I sent, and the call is still 411 input tokens](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/4-reasoning-ignored.png)
 
 I ran this useless fix on five papers to see it in full traces. One right answer out of ten, the same as the first version got on those papers.
 
@@ -103,7 +103,7 @@ The same paper, before and after: batch 4 said "NOT CHECKED: 0". Batch 5 says "N
 
 The code count also catches a subtler case. In trace `07986ea364d14261a09c611fe53e55a4` the model said two references were unchecked. It had searched twice, but for text that is not in the reference list. All three references without a DOI had been skipped, and the last line says so.
 
-[SCREENSHOT 5: the invoke_agent spans of traces bbd15cbc8eac4b71a77343d95bc92f02 (batch 4) and 84a8ff58e5f540a48a58a401f56ae734 (batch 5), last line of the output]
+![End of two answers for the same paper. Batch 4 says NOT CHECKED: 0. Batch 5 says 14 of 45 references have no DOI and were not searched for](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/5-not-checked.png)
 
 ### Before and after
 
@@ -153,7 +153,7 @@ Everything above comes from these traces in my Sentry project:
 | The same paper with the count written by code | trace `84a8ff58e5f540a48a58a401f56ae734` |
 | A turn with no answer, now marked as an error | trace `82081c290a594b169b7f04c40adfb4f5` |
 
-[SCREENSHOT 6: Agents dashboard, environment 5-code-counts, next to the 1-before one]
+![Sentry Agents dashboard for the last version: 32 agent runs, 89 tool calls](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/6-agents-after.png)
 
 ## Bonus
 
@@ -163,7 +163,7 @@ Everything above comes from these traces in my Sentry project:
 
 **Conversations.** Each paper is a two-question conversation. That showed a cost I would have missed in single traces: when turn 1 ended with no answer, turn 2 usually started searching again. In the first version that happened after 10 of the 12 failed first turns, with up to 14 more tool calls.
 
-[SCREENSHOT 7: conversation 1-before-paper03-12222322, two questions, both searching for the same references]
+![One conversation in Sentry: two questions, 27 tool calls, no answer to either](https://raw.githubusercontent.com/SudeepGowda55/footnought/main/docs/img/7-conversation.png)
 
 **AI use.** Claude Code helped write the code and this post. The agent itself runs on `gpt-oss-20b`.
 
