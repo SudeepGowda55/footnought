@@ -15,3 +15,114 @@
 10.1038/s41598-017-08674-8 1 c6c4b2d5cbae4f9b92e6380254b7df58 no answer missed [] extra []
 10.1038/s41598-017-08674-8 2 b85ee50c76354065820cd223b9509dd2 right missed [] extra []
 10.7314/apjcp.2013.14.11.6469 1 67e9d14674b948f2a63c8b04fc78dd07 no answer missed ["10.1093/carcin/bgl229"] extra []
+10.7314/apjcp.2013.14.11.6469 2 f3742c194ff94d358db082a83f19ab3f no answer missed [] extra []
+10.1016/j.jhazmat.2007.03.084 1 87a064c453af494a81fb10d7a873ec5e no answer missed ["10.1016/j.talanta.2005.05.020"] extra []
+10.1016/j.jhazmat.2007.03.084 2 8f5c032908e745748ba540179cf71cad no answer missed [] extra []
+10.1016/j.resuscitation.2018.06.005 1 2b13e8aeef1d4482957ec54a91c375f7 right missed [] extra []
+10.1016/j.resuscitation.2018.06.005 2 0010759693b445bd9da2f94b12d8450b right missed [] extra []
+10.1177/14613484211032760 1 9857e097eb894148ade36926b14b5172 no answer missed ["10.1109/ic4e.2010.135"] extra []
+10.1177/14613484211032760 2 24a82b6df22b465db1624209de4a5253 right missed [] extra []
+10.1093/rheumatology/keab638 1 0da8fbefeaca4ac6852a0e5b3201dc0f no answer missed [] extra []
+10.1093/rheumatology/keab638 2 34deac4ef54247aea0736b073fa85158 HTTPError: HTTP Error 500: Internal Server Error missed None extra None
+10.1016/j.colsurfb.2025.114824 1 586bfbd9ac294ea79cac1df98023bd0b right missed [] extra []
+10.1016/j.colsurfb.2025.114824 2 5f50f2e922294ad9bfedddb5dfe25976 right missed [] extra []
+10.1016/j.ocl.2024.02.001 1 7e89fef9878f46deb5fc316cedb7d0d6 no answer missed [] extra []
+10.1016/j.ocl.2024.02.001 2 0d6a6b4f44784ad0a832f9efb0e8bb33 right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 1 cae60b4ccc9047e3bcf515fcbfcc4ee7 right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 2 4b21f28875004f8a848ecebd096e7681 right missed [] extra []
+sent to Sentry | lost events: none
+10.1016/j.vas.2026.100638 1 991a5237c771461593b531a9bb202352 no answer missed [] extra []
+10.1016/j.vas.2026.100638 2 d76d84fb8d0b4ee98bd9db0f66cd17f4 no answer missed [] extra []
+10.1007/s12553-024-00885-0 1 a804fc6a415b42758344fef889294b15 no answer missed ["10.1155/2021/6656204"] extra []
+10.1007/s12553-024-00885-0 2 df6533af5852480faafc5303971b8ffc no answer missed ["10.1155/2021/6656204"] extra []
+10.1007/s11277-021-08446-8 1 c6e701954e6d4c349aad69fc83a47abf no answer missed ["10.1016/j.matpr.2020.12.888"] extra []
+10.1007/s11277-021-08446-8 2 895a58c79b1a4eadb39dbb3c7c5ea9a3 no answer missed ["10.1016/j.matpr.2020.12.888"] extra []
+10.1136/ejhpharm-2017-001295 1 785595d9ab6d4153a69356a66cb51936 no answer missed [] extra []
+10.1136/ejhpharm-2017-001295 2 8e64eab381fe48f98d42dc3ec3dfe6e2 no answer missed [] extra []
+10.1016/j.eap.2019.12.002 1 3c17a078e69e4d89abc3f8fb3c52535e no answer missed ["10.1016/j.rser.2012.11.013"] extra []
+10.1016/j.eap.2019.12.002 2 a5f4a3bef85d490d86f9f1f835cf4c64 right missed [] extra []
+sent to Sentry | lost events: none
+10.1016/j.vas.2026.100638 1 7d77471a0eaf4ee79b012493a0531d7e no answer missed [] extra []
+10.1016/j.vas.2026.100638 2 763a10619cbc45148f0554545ad52f60 right missed [] extra []
+10.1007/s12553-024-00885-0 1 96f124b22e37410090c56b866589c343 no answer missed ["10.1155/2021/6656204"] extra []
+10.1007/s12553-024-00885-0 2 c971b3d0203c4c2187da35a4f094df1f right missed [] extra []
+10.1007/s11277-021-08446-8 1 720fa9129cf6465097473ebf34b0e9ce no answer missed ["10.1016/j.matpr.2020.12.888"] extra []
+10.1007/s11277-021-08446-8 2 73d4418c469c4156ae2110ce7656378f right missed [] extra []
+10.1136/ejhpharm-2017-001295 1 1d975a2251ca4278bac342c177eaa62f right missed [] extra []
+10.1136/ejhpharm-2017-001295 2 b38531762d764620b8978c56d6822c41 right missed [] extra []
+10.1016/j.eap.2019.12.002 1 35e17f80cdb5450d8cf87e7584e1e0b7 no answer missed ["10.1016/j.rser.2012.11.013"] extra []
+10.1016/j.eap.2019.12.002 2 bc0f20c355d840de9639e4a273ea4213 right missed [] extra []
+10.1007/s10892-025-09512-0 1 88984222577d4dbdab3e2d62af1f797b right missed [] extra []
+10.1007/s10892-025-09512-0 2 8a94c5c3245944cb847b05193aac7092 right missed [] extra []
+10.1172/jci170173 1 a35ef6ce960440c2acdc9ef4477242f3 right missed [] extra []
+10.1172/jci170173 2 5955e43f16e14b319f29c8651bc2dc6a right missed [] extra []
+10.1038/s41598-017-08674-8 1 e966d1a97af0471ab2b923818d5bffd2 right missed [] extra []
+10.1038/s41598-017-08674-8 2 e81cc3bb080443d392f5648672a0fe11 right missed [] extra []
+10.7314/apjcp.2013.14.11.6469 1 157c062aff5241f3abbcc9d303c86d6e right missed [] extra []
+10.7314/apjcp.2013.14.11.6469 2 95e612333d3743059ec5be8904f1a127 right missed [] extra []
+10.1016/j.jhazmat.2007.03.084 1 33d558b82a784eca8ac1660c48e36525 right missed [] extra []
+10.1016/j.jhazmat.2007.03.084 2 5aeb049533774d8d9d7695a65dcbf0e8 right missed [] extra []
+10.1016/j.resuscitation.2018.06.005 1 626812e5838c48dfa005340c9e55fa7f right missed [] extra []
+10.1016/j.resuscitation.2018.06.005 2 16e3b6ea2fcd44a29c7069299b1e2a52 right missed [] extra []
+10.1177/14613484211032760 1 348c0c796fff4c9db4dbef39ad7d0f58 right missed [] extra []
+10.1177/14613484211032760 2 3996c7d53b994d31b253ce8115fa7b4c no answer missed ["10.1109/ic4e.2010.135"] extra []
+10.1093/rheumatology/keab638 1 4f528d8ae73044a4a7c325c5f4516387 right missed [] extra []
+10.1093/rheumatology/keab638 2 93799e178a664f4c883c5c000c54e356 right missed [] extra []
+10.1016/j.colsurfb.2025.114824 1 27c15a596a834191926ed7c6a5b29c2c right missed [] extra []
+10.1016/j.colsurfb.2025.114824 2 3b40e2c85f8e423a81301530e52ac038 right missed [] extra []
+10.1016/j.ocl.2024.02.001 1 0467a4fcb4a14874b6eef4dc1346c624 right missed [] extra []
+10.1016/j.ocl.2024.02.001 2 bec55403935540138e75005e8e0c2fb6 right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 1 a446f03feb4046098a53a6fa18641c6b right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 2 8af4700151b4487b9727316bcf3767d6 right missed [] extra []
+sent to Sentry | lost events: none
+10.1016/j.vas.2026.100638 1 f94a176c60c14f6983ba02997a5a6447 no answer missed [] extra []
+10.1016/j.vas.2026.100638 2 f43ebaeabea344578511fbbffebbed15 right missed [] extra []
+10.1007/s12553-024-00885-0 1 16a54992992246b99f65c285aaaa04e2 right missed [] extra []
+10.1007/s12553-024-00885-0 2 5693428f85ae4abfabf76f744e58c02f right missed [] extra []
+10.1007/s11277-021-08446-8 1 650f3d310f41412a885c355c2331282f right missed [] extra []
+10.1007/s11277-021-08446-8 2 308bbd86363545dc82e46b960e2e7356 right missed [] extra []
+10.1136/ejhpharm-2017-001295 1 4b50518d5f2e4514bf391a379e355844 right missed [] extra []
+10.1136/ejhpharm-2017-001295 2 b108c49e1c154c62aa87fc47dc5ee562 right missed [] extra []
+10.1016/j.eap.2019.12.002 1 376081180fda4a8d8e11e117c6b34fa0 right missed [] extra []
+10.1016/j.eap.2019.12.002 2 55e9c36ea09848bab6de7ecda4250c72 right missed [] extra []
+10.1007/s10892-025-09512-0 1 7f023be359c64ed69e4aee955d1e41f2 right missed [] extra []
+10.1007/s10892-025-09512-0 2 df7610cb2619469a86cfe6e9def308df right missed [] extra []
+10.1172/jci170173 1 4a7de2f35b7c451899fe8cef7c52604e right missed [] extra []
+10.1172/jci170173 2 77f4eff9e85e4ef889cd2ad5c5681ac0 right missed [] extra []
+10.1038/s41598-017-08674-8 1 e2bbd9a9fc2b453fbec6b42343838c15 right missed [] extra []
+10.1038/s41598-017-08674-8 2 2d01ce1e45444963b12896b5a074b902 right missed [] extra []
+10.7314/apjcp.2013.14.11.6469 1 d411c05508d248c390eab309f74c1649 right missed [] extra []
+10.7314/apjcp.2013.14.11.6469 2 288bd8186af643a9b38f0c491455ab4a right missed [] extra []
+10.1016/j.jhazmat.2007.03.084 1 bbd15cbc8eac4b71a77343d95bc92f02 right missed [] extra []
+10.1016/j.jhazmat.2007.03.084 2 9a695f74f6784d44b3d94421e9a83a54 right missed [] extra []
+10.1016/j.resuscitation.2018.06.005 1 3b2de4e339c640cc92b5e6ae9cc788f4 right missed [] extra []
+10.1016/j.resuscitation.2018.06.005 2 cc531b5f4f6c43f8a493c90f48f1aa4f right missed [] extra []
+10.1177/14613484211032760 1 630d9498fae8417189802098ad4b3009 right missed [] extra []
+10.1177/14613484211032760 2 6dd353817ca7436c9230ba3ffb79b142 right missed [] extra []
+10.1093/rheumatology/keab638 1 3b5e62cb70b6419388dc674d03b322f8 right missed [] extra []
+10.1093/rheumatology/keab638 2 b0ab37a337fd4d2d855dc0cef1248927 right missed [] extra []
+10.1016/j.colsurfb.2025.114824 1 ad25e8f01fe34796961e6f86c4761d26 right missed [] extra []
+10.1016/j.colsurfb.2025.114824 2 f7d0cda07ae9474696a253a6dafd0088 right missed [] extra []
+10.1016/j.ocl.2024.02.001 1 24490143518d48f9a20b4823d9840e22 no answer missed [] extra []
+10.1016/j.ocl.2024.02.001 2 70388a1ca72047d4beee0db00fcabc20 right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 1 3781a38e35144bee93a34f00ff59b86f right missed [] extra []
+10.1016/j.yjmcc.2025.10.011 2 05ad27cabbec44028fc30e6281d5cae6 right missed [] extra []
+sent to Sentry | lost events: none
+| |1-before turn 1|1-before turn 2|1-before all|2-wrong-fix turn 1|2-wrong-fix turn 2|2-wrong-fix all|3-reasoning-kept turn 1|3-reasoning-kept turn 2|3-reasoning-kept all|4-final turn 1|4-final turn 2|4-final all|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+|turns|16|16|32|5|5|10|16|16|32|16|16|32|
+|right|4|9|13|0|1|1|12|15|27|14|16|30|
+|wrong|0|0|0|0|0|0|0|0|0|0|0|0|
+|no answer|12|6|18|5|4|9|4|1|5|2|0|2|
+|crash|0|1|1|0|0|0|0|0|0|0|0|0|
+|model calls, mean|10.6|6.5|8.6|12.6|6.2|9.4|8.7|1.6|5.2|7.1|2.4|4.7|
+|tools|163|92|255|62|27|89|126|10|136|99|22|121|
+|repeats|71|47|118|30|9|39|3|0|3|3|1|4|
+|tool_errors|3|0|3|0|1|1|0|0|0|2|0|2|
+|leaked|1|0|1|0|0|0|3|0|3|0|0|0|
+|chat_errors|0|3|3|0|0|0|0|0|0|1|0|1|
+|in|538181|572800|1110981|197207|172781|369988|494653|122044|616697|465921|211052|676973|
+|out|81618|55604|137222|39475|25920|65395|27378|10356|37734|22665|5882|28547|
+|seconds, median|81.7|44.9|57.7|145.6|65.3|88.1|40.2|4.0|16.9|27.4|3.2|16.9|
+|seconds, max|119.9|104.9|119.9|227.9|149.6|227.9|94.5|25.3|94.5|151.5|89.5|151.5|
+|cost USD|0.0622|0.0568|0.1189|0.0256|0.0199|0.0455|0.0428|0.0116|0.0545|0.0394|0.0165|0.056|

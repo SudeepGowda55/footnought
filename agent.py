@@ -18,15 +18,16 @@ HOSTS = [
 ]
 HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider"])]
 
-# "1-before" is how the agent was first written. "4-final" also marks a turn with no answer as an error.
+# "1-before" is how the agent was first written. From "4-final" on, the code also marks a turn with no answer as an error.
 BATCHES = {
-    "1-before": {"reasoning": "dropped", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False},
-    "2-wrong-fix": {"reasoning": "returned", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False},
-    "3-control": {"reasoning": "dropped", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False},
-    "3-reasoning-kept": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False},
-    "4-final": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True},
+    "1-before": {"reasoning": "dropped", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False, "code_counts": False},
+    "2-wrong-fix": {"reasoning": "returned", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False, "code_counts": False},
+    "3-control": {"reasoning": "dropped", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False, "code_counts": False},
+    "3-reasoning-kept": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False, "code_counts": False},
+    "4-final": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True, "code_counts": False},
+    "5-code-counts": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True, "code_counts": True},
 }
-CONFIG = dict(BATCHES["4-final"])
+CONFIG = dict(BATCHES["5-code-counts"])
 
 
 def fn(name, desc, **props):
@@ -263,6 +264,18 @@ def run_tool(call):
         return {"role": "tool", "tool_call_id": call["id"], "content": out}
 
 
+def never_looked_up(history):
+    """(references without a DOI that were never searched for, all references), read from the tool calls, not from the model."""
+    calls = {c["id"]: c["function"] for m in history for c in m.get("tool_calls") or []}
+    done = [(calls[m["tool_call_id"]], m["content"]) for m in history if m["role"] == "tool"]
+    words = lambda t: set(re.findall(r"[^\W_]{3,}", t.lower()))
+    searched = [words(f["arguments"]) for f, _ in done if f["name"] == "find_doi"]
+    # shortcut: a search counts for a reference when they share half its words; pass reference numbers to find_doi if that misjudges
+    refs = next((r for f, out in done if f["name"] == "list_references" and isinstance(r := json.loads(out), list)), [])
+    missed = [r for r in refs if not r["doi"] and not any(len(words(r["text"]) & s) >= max(1, len(words(r["text"])) / 2) for s in searched)]
+    return len(missed), len(refs)
+
+
 def ask(history, question, conversation, grade=None):
     """One user turn. Appends to history and returns the answer. grade(answer) -> dict of extra span attributes."""
     sentry_sdk.ai.set_conversation_id(conversation)
@@ -281,6 +294,10 @@ def ask(history, question, conversation, grade=None):
             for call in m["tool_calls"]:
                 history.append(run_tool(call))
         span.set_attribute("agent.steps", step)
+        if CONFIG["code_counts"] and answer:
+            missed, total = never_looked_up(history)
+            answer = re.sub(r"(?im)^[\s*]*NOT CHECKED.*$", "", answer).rstrip() + f"\nNOT LOOKED UP: {missed} of {total} references have no DOI and were not searched for"
+            span.set_attribute("agent.never_looked_up", missed)
         if CONFIG["inline_notices"] and not answer:
             span.status = "error"
             span.set_attribute("error.type", "no_answer")
