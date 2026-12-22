@@ -1,0 +1,330 @@
+[
+ {
+  "doi": "10.1016/j.vas.2026.100638",
+  "published": "2026-06",
+  "refs": 44,
+  "refs_with_doi": 20,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1007/s12553-024-00885-0",
+  "published": "2024-05-31",
+  "refs": 30,
+  "refs_with_doi": 11,
+  "retracted": {
+   "10.1155/2021/6656204": "2023-05-24"
+  },
+  "already": [
+   "10.1155/2021/6656204"
+  ]
+ },
+ {
+  "doi": "10.1007/s11277-021-08446-8",
+  "published": "2021-04-05",
+  "refs": 23,
+  "refs_with_doi": 9,
+  "retracted": {
+   "10.1016/j.matpr.2020.12.888": "2021-02-12"
+  },
+  "already": [
+   "10.1016/j.matpr.2020.12.888"
+  ]
+ },
+ {
+  "doi": "10.1136/ejhpharm-2017-001295",
+  "published": "2017-10-25",
+  "refs": 28,
+  "refs_with_doi": 21,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.eap.2019.12.002",
+  "published": "2020-03",
+  "refs": 44,
+  "refs_with_doi": 24,
+  "retracted": {
+   "10.1016/j.rser.2012.11.013": "2013-03-01"
+  },
+  "already": [
+   "10.1016/j.rser.2012.11.013"
+  ]
+ },
+ {
+  "doi": "10.1007/s10892-025-09512-0",
+  "published": "2025-02-25",
+  "refs": 28,
+  "refs_with_doi": 26,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1172/jci170173",
+  "published": "2023-10-16",
+  "refs": 38,
+  "refs_with_doi": 38,
+  "retracted": {
+   "10.1038/s41417-020-00289-y": "2023-07-31"
+  },
+  "already": [
+   "10.1038/s41417-020-00289-y"
+  ]
+ },
+ {
+  "doi": "10.1038/s41598-017-08674-8",
+  "published": "2017-08-17",
+  "refs": 33,
+  "refs_with_doi": 31,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.7314/apjcp.2013.14.11.6469",
+  "published": "2013-11-30",
+  "refs": 12,
+  "refs_with_doi": 9,
+  "retracted": {
+   "10.1093/carcin/bgl229": "2024-01-15"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.jhazmat.2007.03.084",
+  "published": "2007-10",
+  "refs": 45,
+  "refs_with_doi": 31,
+  "retracted": {
+   "10.1016/j.talanta.2005.05.020": "2008-06-15"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.resuscitation.2018.06.005",
+  "published": "2018-08",
+  "refs": 17,
+  "refs_with_doi": 15,
+  "retracted": {
+   "10.1111/ggi.12099": "2015-07-26"
+  },
+  "already": [
+   "10.1111/ggi.12099"
+  ]
+ },
+ {
+  "doi": "10.1177/14613484211032760",
+  "published": "2021-10-06",
+  "refs": 33,
+  "refs_with_doi": 30,
+  "retracted": {
+   "10.1109/ic4e.2010.135": "2010-03-18"
+  },
+  "already": [
+   "10.1109/ic4e.2010.135"
+  ]
+ },
+ {
+  "doi": "10.1093/rheumatology/keab638",
+  "published": "2021-08-13",
+  "refs": 37,
+  "refs_with_doi": 28,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.colsurfb.2025.114824",
+  "published": "2025-10",
+  "refs": 40,
+  "refs_with_doi": 30,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.ocl.2024.02.001",
+  "published": "2024-07",
+  "refs": 29,
+  "refs_with_doi": 25,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.yjmcc.2025.10.011",
+  "published": "2026-01",
+  "refs": 45,
+  "refs_with_doi": 44,
+  "retracted": {
+   "10.1080/13813455.2020.1819336": "2026-07-28"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.envint.2016.08.026",
+  "published": "2016-11",
+  "refs": 32,
+  "refs_with_doi": 31,
+  "retracted": {
+   "10.1016/j.reprotox.2016.07.008": "2016-07-12"
+  },
+  "already": [
+   "10.1016/j.reprotox.2016.07.008"
+  ]
+ },
+ {
+  "doi": "10.4155/cli.14.56",
+  "published": "2014-07",
+  "refs": 20,
+  "refs_with_doi": 19,
+  "retracted": {
+   "10.2147/dddt.s39771": "2013-11-12"
+  },
+  "already": [
+   "10.2147/dddt.s39771"
+  ]
+ },
+ {
+  "doi": "10.1183/09031936.01.17509390",
+  "published": "2001-05",
+  "refs": 29,
+  "refs_with_doi": 25,
+  "retracted": {
+   "10.1159/000117421": "2008-02-14"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.3892/mmr.2020.11473",
+  "published": "2020-09-01",
+  "refs": 43,
+  "refs_with_doi": 38,
+  "retracted": {
+   "10.1016/j.biopha.2018.05.089": "2018-08-01"
+  },
+  "already": [
+   "10.1016/j.biopha.2018.05.089"
+  ]
+ },
+ {
+  "doi": "10.35631/ijmoe.728054",
+  "published": "2025-12-16",
+  "refs": 30,
+  "refs_with_doi": 27,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1097/hjh.0000000000001823",
+  "published": "2019-01",
+  "refs": 14,
+  "refs_with_doi": 13,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1007/s41660-024-00445-z",
+  "published": "2024-08-27",
+  "refs": 37,
+  "refs_with_doi": 34,
+  "retracted": {
+   "10.1016/j.enbuild.2020.110557": "2021-01-15"
+  },
+  "already": [
+   "10.1016/j.enbuild.2020.110557"
+  ]
+ },
+ {
+  "doi": "10.31413/nat.v12i3.16878",
+  "published": "2024-09-27",
+  "refs": 18,
+  "refs_with_doi": 16,
+  "retracted": {
+   "10.1371/journal.pone.0244059": "2024-02-21"
+  },
+  "already": [
+   "10.1371/journal.pone.0244059"
+  ]
+ },
+ {
+  "doi": "10.33395/sinkron.v7i2.11345",
+  "published": "2022-03-31",
+  "refs": 17,
+  "refs_with_doi": 17,
+  "retracted": {
+   "10.1016/j.matpr.2021.03.527": "2021-04-11"
+  },
+  "already": [
+   "10.1016/j.matpr.2021.03.527"
+  ]
+ },
+ {
+  "doi": "10.1177/2165143420958607",
+  "published": "2020-09-23",
+  "refs": 35,
+  "refs_with_doi": 22,
+  "retracted": {
+   "10.3233/jvr-170881": "2017-09-26"
+  },
+  "already": [
+   "10.3233/jvr-170881"
+  ]
+ },
+ {
+  "doi": "10.1155/2020/5391058",
+  "published": "2020-01",
+  "refs": 27,
+  "refs_with_doi": 25,
+  "retracted": {
+   "10.1002/jcp.26900": "2026-02-08"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1097/hjh.0000000000000184",
+  "published": "2014-07",
+  "refs": 35,
+  "refs_with_doi": 33,
+  "retracted": {
+   "10.1016/j.ejphar.2007.02.057": "2016-12-01"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.bios.2022.114682",
+  "published": "2022-12",
+  "refs": 30,
+  "refs_with_doi": 26,
+  "retracted": {},
+  "already": []
+ },
+ {
+  "doi": "10.1007/s11259-018-9736-y",
+  "published": "2018-09-15",
+  "refs": 26,
+  "refs_with_doi": 22,
+  "retracted": {
+   "10.1371/journal.pntd.0006393": "2022-12-20"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1007/s00432-013-1421-5",
+  "published": "2013-04-04",
+  "refs": 36,
+  "refs_with_doi": 28,
+  "retracted": {
+   "10.1073/pnas.0405451101": "2022-05-04"
+  },
+  "already": []
+ },
+ {
+  "doi": "10.1016/j.toxac.2023.10.002",
+  "published": "2024-06",
+  "refs": 41,
+  "refs_with_doi": 35,
+  "retracted": {
+   "10.1016/s0090-4295(01)01085-8": "2001-07-01"
+  },
+  "already": [
+   "10.1016/s0090-4295(01)01085-8"
+  ]
+ }
+]
