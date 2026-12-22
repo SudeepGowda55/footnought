@@ -20,10 +20,11 @@ HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider
 
 # "1-before" is how the agent was first written. "4-final" also marks a turn with no answer as an error.
 BATCHES = {
-    "1-before": {"reasoning": "dropped", "max_steps": 14, "inline_notices": False},
-    "2-wrong-fix": {"reasoning": "field", "max_steps": 14, "inline_notices": False},
-    "3-reasoning-kept": {"reasoning": "per host", "max_steps": 14, "inline_notices": False},
-    "4-final": {"reasoning": "per host", "max_steps": 40, "inline_notices": True},
+    "1-before": {"reasoning": "dropped", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False},
+    "2-wrong-fix": {"reasoning": "returned", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False},
+    "3-control": {"reasoning": "dropped", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False},
+    "3-reasoning-kept": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False},
+    "4-final": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True},
 }
 CONFIG = dict(BATCHES["4-final"])
 
@@ -152,7 +153,7 @@ def post(url, key, body):
 
 
 def request(host, messages):
-    if host["provider"] == "aws.bedrock" and CONFIG["reasoning"] == "per host":
+    if host["provider"] == "aws.bedrock" and CONFIG["bedrock_api"] == "converse":
         return converse(host, messages)
     return post(host["url"] + "/chat/completions", host["key"], {
         "model": host["model"], "messages": [{"role": "system", "content": SYSTEM}] + messages, "tools": tools(), "max_tokens": 2000, "temperature": 0})
@@ -168,6 +169,8 @@ def converse(host, messages):
             block = [{"reasoningContent": {"reasoningText": {"text": m["reasoning"]}}}] if m.get("reasoning") else []
             block += [{"text": m["content"]}] if m.get("content") else []
             block += [{"toolUse": {"toolUseId": c["id"], "name": c["function"]["name"], "input": json.loads(c["function"]["arguments"])}} for c in m.get("tool_calls") or []]
+        if not block:  # an empty reply from an earlier turn; Converse rejects empty messages
+            continue
         role = "assistant" if m["role"] == "assistant" else "user"
         if out and out[-1]["role"] == role:
             out[-1]["content"] += block

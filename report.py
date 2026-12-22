@@ -1,4 +1,4 @@
-"""python report.py <label> [<label> ...]: numbers per batch, from the span copies on disk."""
+"""python report.py <batch>[:papers] ...: numbers per batch, from the span copies on disk."""
 import json, re, statistics as st, sys
 from collections import Counter, defaultdict
 
@@ -10,13 +10,17 @@ def words(raw):  # the same lookup with the punctuation or word order changed is
 
 
 table = defaultdict(dict)
-for label in sys.argv[1:]:
+for arg in sys.argv[1:]:
+    label, _, first = arg.partition(":")  # 1-before:5 = only the first 5 papers
     traces = defaultdict(list)
     for line in open(f"runs/{label}.spans.jsonl"):
         s = json.loads(line)
         s["a"] = {k: v.get("value") for k, v in s["attributes"].items()}
         traces[s["trace_id"]].append(s)
     rows = [json.loads(l) for l in open(f"runs/{label}.results.jsonl")]
+    if first:
+        keep = list(dict.fromkeys(r["doi"] for r in rows))[:int(first)]
+        rows = [r for r in rows if r["doi"] in keep]
     turns = []
     for r in rows:
         ss = sorted(traces[r["trace_id"]], key=lambda s: s["start_timestamp"])
@@ -29,11 +33,11 @@ for label in sys.argv[1:]:
         turns.append({"turn": r["turn"], "result": "crash" if r["error"] else r["grade.result"], "calls": sum(s["status"] == "ok" for s in chats), "tools": len(tools),
                       "repeats": sum(seen.values()) - len(seen), "in": tok("input_tokens"), "out": tok("output_tokens"), "cost": cost,
                       "secs": root["end_timestamp"] - root["start_timestamp"], "tool_errors": sum(s["status"] == "error" for s in tools),
-                      "leaked": sum("<|" in s["a"]["gen_ai.tool.name"] for s in tools), "chat_errors": sum(s["status"] == "error" for s in chats)})
+                      "leaked": sum("<|" in s["a"]["gen_ai.tool.name"] for s in tools) + sum("agent.leaked_tool_name" in s["a"] for s in chats), "chat_errors": sum(s["status"] == "error" for s in chats)})
     for t, group in (("turn 1", [x for x in turns if x["turn"] == 1]), ("turn 2", [x for x in turns if x["turn"] == 2]), ("all", turns)):
         if not group:
             continue
-        col, c = f"{label} {t}", Counter(x["result"] for x in group)
+        col, c = f"{arg} {t}", Counter(x["result"] for x in group)
         table["turns"][col] = len(group)
         for k in ("right", "wrong", "no answer", "crash"):
             table[k][col] = c[k]
