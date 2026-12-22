@@ -6,5 +6,4 @@ runs/*.spans.jsonl
 .vercel/
 *.mp4
 *.mov
-.cache/
 submission.md
