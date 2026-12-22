@@ -1,0 +1,216 @@
+"""footnought: reads a paper's reference list and says which cited works have been retracted."""
+import json, os, re, time, urllib.error, urllib.parse, urllib.request
+
+import sentry_sdk
+import sentry_sdk.ai
+
+NAME = "footnought"
+MAX_STEPS = 14
+SYSTEM = """You check the reference list of a published paper for work that has been retracted.
+Use the tools for every fact; do not answer from memory. Cover the whole reference list. References without a DOI can be looked up with find_doi.
+Only a retraction counts. Corrections and expressions of concern are not retractions.
+Finish every answer with two lines:
+DOIS: the DOIs your answer names as retracted, comma separated, or none
+NOT CHECKED: how many references you could not check"""
+
+# Same open weights on two hosts. Groq's free tier stops at 100 requests a day, then Bedrock takes over.
+HOSTS = [
+    {"provider": "groq", "url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-20b", "key": "GROQ_API_KEY"},
+    {"provider": "aws.bedrock", "url": "https://bedrock-runtime.ap-southeast-2.amazonaws.com/openai/v1", "model": "openai.gpt-oss-20b-1:0", "key": "AWS_BEARER_TOKEN_BEDROCK"},
+]
+HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider"])]
+KEEP_REASONING = os.environ.get("KEEP_REASONING", "1") == "1"
+
+
+def fn(name, desc, **props):
+    return {"type": "function", "function": {"name": name, "description": desc,
+            "parameters": {"type": "object", "properties": props, "required": list(props)}}}
+
+
+DOI = {"type": "string", "description": "a DOI such as 10.1000/xyz123"}
+TOOLS = [
+    fn("get_paper", "Title, publication date and number of references of a paper.", doi=DOI),
+    fn("list_references", "The reference list of a paper.", doi=DOI),
+    fn("find_doi", "Look up the DOI of a reference from its text. Returns the closest matches.", text={"type": "string"}),
+    fn("check_status", "Retractions, corrections and other notices recorded for a list of DOIs.", dois={"type": "array", "items": DOI}),
+]
+
+# ---- tools (Crossref, which carries the Retraction Watch data) ----
+
+_last = 0.0
+
+
+def crossref(path):
+    global _last
+    req = urllib.request.Request("https://api.crossref.org/" + path, headers={"User-Agent": "footnought/0.1"})
+    for pause in (4, 12, 30, None):
+        time.sleep(max(0, _last + 1.1 - time.time()))  # Crossref allows 1 anonymous request per second
+        try:
+            return json.load(urllib.request.urlopen(req, timeout=40))["message"]
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or pause is None:
+                raise
+            time.sleep(pause)
+        finally:
+            _last = time.time()
+
+
+def q(s):
+    return urllib.parse.quote(s, safe="")
+
+
+def day(d):
+    return "-".join(f"{x:02d}" for x in d["date-parts"][0] if x) if d else None
+
+
+def get_paper(doi):
+    m = crossref("works/" + q(doi))
+    return {"doi": m["DOI"], "title": (m.get("title") or [""])[0], "published": day(m.get("published")), "references": len(m.get("reference", []))}
+
+
+def list_references(doi):
+    out = []
+    for i, r in enumerate(crossref("works/" + q(doi)).get("reference", []), 1):
+        text = r.get("unstructured") or " ".join(str(r[k]) for k in ("author", "year", "article-title", "volume-title", "journal-title", "volume", "first-page") if r.get(k))
+        out.append({"n": i, "doi": r.get("DOI"), "text": text[:160]})
+    return out
+
+
+def find_doi(text):
+    items = crossref(f"works?query.bibliographic={q(text)}&rows=3&select=DOI,title,published,author")["items"]
+    return [{"doi": m["DOI"], "title": (m.get("title") or [""])[0][:120], "published": day(m.get("published")),
+             "author": (m.get("author") or [{}])[0].get("family")} for m in items]
+
+
+def check_status(dois):
+    found, updates = [], []
+    for i in range(0, len(dois), 20):
+        flt = ",".join("doi:" + q(d) for d in dois[i:i + 20])
+        for m in crossref(f"works?filter={flt}&rows=100&select=DOI,title,updated-by")["items"]:
+            found.append(m["DOI"])
+            for u in m.get("updated-by", []):
+                updates.append({"doi": m["DOI"], "title": (m.get("title") or [""])[0][:120], "type": u["type"], "date": day(u["updated"])})
+    return {"checked": len(found), "notices": updates}
+
+
+FUNCS = {f.__name__: f for f in (get_paper, list_references, find_doi, check_status)}
+
+# ---- traced model and tool calls ----
+
+
+def outgoing(messages):
+    """What the model gets back of its own reasoning: nothing (before), or the reasoning of the current turn (after)."""
+    turn = max(i for i, m in enumerate(messages) if m["role"] == "user")
+    return [m if KEEP_REASONING and i > turn else {k: v for k, v in m.items() if k != "reasoning"} for i, m in enumerate(messages)]
+
+
+def wire(host, m):
+    """Groq reads a `reasoning` field. Bedrock accepts that field, answers 200 and ignores it; it only reads the tag."""
+    if host["provider"] == "aws.bedrock" and m.get("reasoning"):
+        m = {**m, "content": f"<reasoning>{m['reasoning']}</reasoning>" + (m.get("content") or "")}
+        del m["reasoning"]
+    return m
+
+
+def parts(m):
+    """OpenAI chat message -> the {role, parts} shape Sentry's Conversations view reads."""
+    if m["role"] == "tool":
+        return {"role": "tool", "parts": [{"type": "tool_call_response", "id": m["tool_call_id"], "content": m["content"]}]}
+    p = [{"type": "reasoning", "content": m["reasoning"]}] if m.get("reasoning") else []
+    if m.get("content"):
+        p.append({"type": "text", "content": m["content"]})
+    for c in m.get("tool_calls") or []:
+        p.append({"type": "tool_call", "id": c["id"], "name": c["function"]["name"], "arguments": c["function"]["arguments"]})
+    return {"role": m["role"], "parts": p}
+
+
+def request(host, messages):
+    body = {"model": host["model"], "messages": [{"role": "system", "content": SYSTEM}] + [wire(host, m) for m in messages], "tools": TOOLS, "max_tokens": 2000, "temperature": 0}
+    req = urllib.request.Request(host["url"] + "/chat/completions", json.dumps(body).encode(), {
+        "Authorization": "Bearer " + os.environ[host["key"]], "Content-Type": "application/json", "User-Agent": "footnought/0.1"})
+    return json.load(urllib.request.urlopen(req, timeout=120))
+
+
+def chat(messages):
+    """One model reply. Waits out short rate limits; moves to the next host when a daily cap is hit."""
+    messages, failures = outgoing(messages), 0
+    while True:
+        host = HOSTS[0]
+        with sentry_sdk.start_span(name=f"chat {host['model']}", attributes={
+            "sentry.op": "gen_ai.chat", "gen_ai.operation.name": "chat", "gen_ai.provider.name": host["provider"],
+            "gen_ai.request.model": host["model"], "gen_ai.agent.name": NAME, "gen_ai.request.temperature": 0.0, "gen_ai.request.max_tokens": 2000,
+            "gen_ai.system_instructions": SYSTEM, "gen_ai.tool.definitions": json.dumps([t["function"] for t in TOOLS]),
+            "gen_ai.input.messages": json.dumps([parts(m) for m in messages]),
+        }) as span:
+            try:
+                r = request(host, messages)
+            except urllib.error.HTTPError as e:
+                span.status = "error"
+                span.set_attribute("error.type", str(e.code))
+                span.set_attribute("error.message", re.sub(r"org_\w+", "org_[hidden]", e.read().decode())[:500])
+                failures += e.code != 429
+                if failures > 2 or 400 <= e.code < 500 and e.code != 429:
+                    raise
+                wait = float(e.headers.get("retry-after") or 5)
+            else:
+                m, u = r["choices"][0]["message"], r["usage"]
+                m["reasoning"] = m.get("reasoning") or ""
+                # Bedrock puts gpt-oss reasoning inside the content; Groq has a field for it.
+                found = re.match(r"(?s)\s*<reasoning>(.*?)</reasoning>\s*", m.get("content") or "")
+                if found:
+                    m["reasoning"], m["content"] = found[1], m["content"][found.end():]
+                span.set_attribute("gen_ai.response.model", r["model"])
+                span.set_attribute("gen_ai.response.id", r["id"])
+                span.set_attribute("gen_ai.response.finish_reasons", json.dumps([r["choices"][0]["finish_reason"]]))
+                span.set_attribute("gen_ai.output.messages", json.dumps([parts(m)]))
+                span.set_attribute("gen_ai.usage.input_tokens", u["prompt_tokens"])
+                span.set_attribute("gen_ai.usage.output_tokens", u["completion_tokens"])
+                span.set_attribute("gen_ai.usage.total_tokens", u["total_tokens"])
+                for key, box, field in (("cache_read.input_tokens", "prompt_tokens_details", "cached_tokens"), ("reasoning.output_tokens", "completion_tokens_details", "reasoning_tokens")):
+                    if (u.get(box) or {}).get(field) is not None:
+                        span.set_attribute("gen_ai.usage." + key, u[box][field])
+                return {k: m[k] for k in ("role", "reasoning", "content", "tool_calls") if m.get(k)}
+        if wait > 60 and len(HOSTS) > 1:
+            HOSTS.pop(0)  # daily cap: use the next host for the rest of this process
+        else:
+            time.sleep(wait + 1)
+
+
+def run_tool(call):
+    name, raw = call["function"]["name"], call["function"]["arguments"]
+    with sentry_sdk.start_span(name=f"execute_tool {name}", attributes={
+        "sentry.op": "gen_ai.execute_tool", "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name, "gen_ai.tool.type": "function",
+        "gen_ai.tool.call.id": call["id"], "gen_ai.agent.name": NAME, "gen_ai.tool.call.arguments": raw,
+    }) as span:
+        try:
+            result = FUNCS[name](**json.loads(raw))
+        except Exception as e:  # the model sees the error and can recover
+            span.status = "error"
+            span.set_attribute("error.type", type(e).__name__)
+            result = {"error": f"{type(e).__name__}: {e}"}
+        out = json.dumps(result, ensure_ascii=False)
+        span.set_attribute("gen_ai.tool.call.result", out)
+        return {"role": "tool", "tool_call_id": call["id"], "content": out}
+
+
+def ask(history, question, conversation, grade=None):
+    """One user turn. Appends to history and returns the answer. grade(answer) -> dict of extra span attributes."""
+    sentry_sdk.ai.set_conversation_id(conversation)
+    history.append({"role": "user", "content": question})
+    with sentry_sdk.start_span(name=f"invoke_agent {NAME}", attributes={
+        "sentry.op": "gen_ai.invoke_agent", "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": NAME,
+        "gen_ai.request.model": HOSTS[0]["model"], "gen_ai.input.messages": json.dumps([parts(history[-1])]), "keep_reasoning": KEEP_REASONING,
+    }) as span:
+        answer = ""
+        for _ in range(MAX_STEPS):
+            m = chat(history)
+            history.append(m)
+            if not m.get("tool_calls"):
+                answer = m.get("content") or ""
+                break
+            for call in m["tool_calls"]:
+                history.append(run_tool(call))
+        span.set_attribute("gen_ai.output.messages", json.dumps([{"role": "assistant", "parts": [{"type": "text", "content": answer}]}]))
+        for k, v in (grade(answer) if grade else {}).items():
+            span.set_attribute(k, v)
+        return answer
