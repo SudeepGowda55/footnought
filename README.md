@@ -19,7 +19,7 @@ export GROQ_API_KEY=...                    # and/or AWS_BEARER_TOKEN_BEDROCK
 ./all.sh                                   # every batch, then the table below (about 3 hours)
 ```
 
-`all.sh` loads the author's keys through `env.sh`; change that file to match your own. The batches always use Bedrock. For `ask.py` and `run.py`, `HOST=groq` or `HOST=aws.bedrock` pins one host. With neither, Groq goes first and Bedrock takes over when Groq's daily cap is reached.
+`all.sh` loads the author's keys through `env.sh`; change that file to match your own. The batches always use Bedrock. For `ask.py` and `run.py`, `HOST=groq` or `HOST=aws.bedrock` pins one host. With neither, Groq goes first and Bedrock takes over when Groq's daily cap is reached. With only one key, the run stops there and says so.
 
 Every span is also written to `runs/<batch>.spans.jsonl`. `spans.py` prints a trace from that file and `report.py` builds the table.
 
@@ -60,7 +60,7 @@ Two transport fixes went into every batch after an early local trial: retries fo
 | Slowest turn, seconds | 119.9 | 98.0 | 94.5 | 151.5 | 107.7 |
 | Cost, USD | 0.1189 | 0.1015 | 0.0545 | 0.056 | 0.0426 |
 
-`2-wrong-fix` ran on five papers: 1 right of 10, the same as `1-before` on those five. `runs/*.results.jsonl` has every answer with its trace ID.
+`2-wrong-fix` ran on five papers: 1 right of 10, the same as `1-before` on those five. `runs/*.results.jsonl` has every answer with its trace ID. Author names in those answers are replaced with [author], and covered in the screenshots.
 
 "No answer" means no gradable `DOIS:` line. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price for this model ($0.07 in, $0.30 out per million tokens). Bedrock reported 793,504 input tokens of `1-before` as cached. They are priced in full here; Sentry counts them as free and estimates $0.0634 for that batch. Seconds include the pauses that keep the agent inside Crossref's limit of one request a second.
 
@@ -72,3 +72,4 @@ Two transport fixes went into every batch after an early local trial: retries fo
 - `find_doi` returns Crossref's closest matches, which can be a different paper. The model judges the match.
 - Some answers start with the model's own thinking, because Bedrock returned it as reply text.
 - With no `HOST` set, a daily cap on Groq moves the run to Bedrock. That path has not been exercised in a batch.
+- Groq's free tier allows 100 requests a day and limits tokens per minute, so a Groq-only run can stop partway through a paper.
