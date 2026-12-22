@@ -25,7 +25,7 @@ Every span is also written to `runs/<batch>.spans.jsonl`. `spans.py` prints a tr
 
 ## How the answers are graded
 
-`seed.py` picked 32 real papers and worked out the right answers from Crossref with no model involved. The batches use the first 16. A turn is **right** only if it names exactly the retracted works among the references that have a DOI. References without a DOI are not graded, so a match the agent finds for one of those would count as wrong.
+`seed.py` picked 32 real papers and worked out the right answers from Crossref with no model involved. The batches use the first 16. Nine of those cite at least one retracted work; for the other seven the right answer is "none". A turn is **right** only if it names exactly the retracted works among the references that have a DOI. References without a DOI are not graded, so a match the agent finds for one of those would count as wrong.
 
 ## The batches
 

@@ -16,7 +16,7 @@ It is for authors checking a manuscript, reviewers and editors. The facts are pu
 - **Harness:** one plain Python loop, no framework.
 - **Tools:** `get_paper`, `list_references`, `find_doi`, and at first `check_status`, all on the public Crossref API.
 
-I ran it on 16 real papers with two questions each, so 32 turns per batch. A script with no model in it worked out the right answers first, and every finished trace carries its grade.
+I ran it on 16 real papers with two questions each, so 32 turns per batch. A script with no model in it worked out the right answers first, and every finished trace carries its grade. Nine of the 16 papers cite at least one retracted work. For the other seven the right answer is "none".
 
 ## Demo
 
@@ -164,5 +164,7 @@ Everything above comes from these traces in my Sentry project:
 **Conversations.** Each paper is a two-question conversation. That showed a cost I would have missed in single traces: when turn 1 ended with no answer, turn 2 usually started searching again. In the first version that happened after 10 of the 12 failed first turns, with up to 14 more tool calls.
 
 [SCREENSHOT 7: conversation 1-before-paper03-12222322, two questions, both searching for the same references]
+
+**AI use.** Claude Code helped write the code and this post. The agent itself runs on `gpt-oss-20b`.
 
 Everything here is public data about published papers. Citing a paper that was retracted is not misconduct, and many of these were cited before the retraction.
