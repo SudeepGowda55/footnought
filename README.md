@@ -15,7 +15,7 @@ python3 -m venv .venv && .venv/bin/pip install sentry-sdk==3.1.0
 export SENTRY_DSN=...                      # leave unset to only save spans to runs/
 export GROQ_API_KEY=...                    # and/or AWS_BEARER_TOKEN_BEDROCK
 .venv/bin/python run.py 4-final 1          # one paper, two questions
-./all.sh                                   # every batch, then the table below (about 2 hours)
+./all.sh                                   # every batch, then the table below (about 3 hours)
 ```
 
 `all.sh` loads the author's keys through `env.sh`; change that file to match your own. `HOST=groq` or `HOST=aws.bedrock` pins one host. With neither, Groq goes first and Bedrock takes over when Groq's daily cap is reached.
@@ -28,17 +28,45 @@ Every span is also written to `runs/<batch>.spans.jsonl`. `spans.py` prints a tr
 
 ## The batches
 
-| Batch | What changed |
+| Batch (Sentry environment) | What changed |
 |---|---|
+| `0-probe` | Six single calls that show which host reads the reasoning you send back. |
 | `1-before` | The agent as first written: the model's reasoning is not sent back between tool calls. |
-| `2-wrong-fix` | Reasoning sent back in the `reasoning` field. Groq reads it. Bedrock's OpenAI-style endpoint answers 200 and ignores it. |
-| `3-reasoning-kept` | Reasoning sent back through Bedrock's Converse API, which does read it. |
+| `2-wrong-fix` | Reasoning sent back in the `reasoning` field. Groq reads it. Bedrock's OpenAI-style endpoint answers 200 and ignores it. Five papers only. |
+| `3b-control` | Bedrock's Converse API, reasoning still left out. Separates the API switch from the fix. |
+| `3-reasoning-kept` | Converse API with the reasoning sent back. |
 | `4-final` | Lookups return retraction notices themselves, so the model never copies a DOI list. The step cap goes from 14 to 40. A turn with no answer is marked as an error. |
+| `5-code-counts` | Code counts the references that were never searched for, because batch 4 answers sometimes claimed 0. This is what the agent does by default. |
+
+Two transport fixes went into every batch after an early local trial: retries for Crossref's 429 replies and for 5xx replies from the model host. All batches ran on Bedrock, because Groq's free tier allows 100 requests a day.
 
 ## Results
 
-@@TABLE@@
+32 turns per batch: 16 papers, two questions each. 22 to 23 December 2026.
+
+| | `1-before` | `3b-control` | `3-reasoning-kept` | `4-final` | `5-code-counts` |
+|---|---:|---:|---:|---:|---:|
+| Right | 13 | 12 | 27 | 30 | 28 |
+| Wrong | 0 | 0 | 0 | 0 | 1 |
+| No answer | 18 | 19 | 5 | 2 | 3 |
+| Crashed | 1 | 1 | 0 | 0 | 0 |
+| Model calls per turn | 8.6 | 7.6 | 5.2 | 4.7 | 3.8 |
+| Tool calls | 255 | 221 | 136 | 121 | 89 |
+| Repeated lookups | 118 | 104 | 3 | 4 | 2 |
+| Input tokens | 1,110,981 | 916,894 | 616,697 | 676,973 | 479,843 |
+| Output tokens | 137,222 | 124,492 | 37,734 | 28,547 | 29,996 |
+| Median seconds | 57.7 | 38.3 | 16.9 | 16.9 | 8.4 |
+| Slowest turn, seconds | 119.9 | 98.0 | 94.5 | 151.5 | 107.7 |
+| Cost, USD | 0.1189 | 0.1015 | 0.0545 | 0.056 | 0.0426 |
+
+`2-wrong-fix` ran on five papers: 1 right of 10, the same as `1-before` on those five. `runs/*.results.jsonl` has every answer with its trace ID.
+
+"No answer" means no gradable `DOIS:` line. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price for this model ($0.07 in, $0.30 out per million tokens). Seconds include the pauses that keep the agent inside Crossref's limit of one request a second.
 
 ## Known limits
 
-@@LIMITS@@
+- The model compares dates itself and got one backwards in the last batch.
+- On some long lists it does not search for the references that have no DOI. The answer says how many.
+- `find_doi` returns Crossref's closest matches, which can be a different paper. The model judges the match.
+- Some answers start with the model's own thinking, because Bedrock returned it as reply text.
+- With no `HOST` set, a daily cap on Groq moves the run to Bedrock. That path has not been exercised in a batch.

@@ -22,7 +22,7 @@ HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider
 BATCHES = {
     "1-before": {"reasoning": "dropped", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False, "code_counts": False},
     "2-wrong-fix": {"reasoning": "returned", "bedrock_api": "openai-style", "max_steps": 14, "inline_notices": False, "code_counts": False},
-    "3-control": {"reasoning": "dropped", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False, "code_counts": False},
+    "3b-control": {"reasoning": "dropped", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False, "code_counts": False},
     "3-reasoning-kept": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 14, "inline_notices": False, "code_counts": False},
     "4-final": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True, "code_counts": False},
     "5-code-counts": {"reasoning": "returned", "bedrock_api": "converse", "max_steps": 40, "inline_notices": True, "code_counts": True},
