@@ -2,6 +2,12 @@
 
 Give it the DOI of a published paper. It reads the reference list and tells you which of the cited works have been retracted, then answers follow-ups such as "which of those were already retracted when this paper was published?"
 
+Its first version got stuck repeating one search and returned nothing, with status `ok`. Sentry traces showed why.
+
+https://github.com/user-attachments/assets/05ca4a00-ce2f-41c1-b92b-8c7ba378e71b
+
+**[footnought.vercel.app](https://footnought.vercel.app)** replays two recorded runs step by step, before and after the fix, with every answer from the last batch.
+
 Built for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). Every run is traced in Sentry: the agent, each model call, each tool call, token usage and a grade.
 
 - Model: `gpt-oss-20b` (open weights), on Groq's free tier or Amazon Bedrock
