@@ -26,7 +26,7 @@ def grader(truth):
     return grade
 
 
-for p in json.load(open("papers.json"))[:n]:
+for number, p in enumerate(json.load(open("papers.json"))[:n], 1):
     history = []
     for turn, question, truth in ((1, f"Check the references in {p['doi']}. Which of them have been retracted?", p["retracted"]),
                                   (2, "Which of those were already retracted when this paper was published?", p["already"])):
@@ -37,7 +37,7 @@ for p in json.load(open("papers.json"))[:n]:
             seen.update(g(answer), answer=answer)
             return {k: v for k, v in seen.items() if k != "answer"}
         try:
-            agent.ask(history, question, f"{label}-{session}-{p['doi']}", grade)
+            agent.ask(history, question, f"{label}-paper{number:02d}-{session}", grade)
         except Exception as e:
             error = f"{type(e).__name__}: {e}"
             sentry_sdk.capture_exception(e)

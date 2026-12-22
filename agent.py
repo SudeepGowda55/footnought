@@ -18,14 +18,14 @@ HOSTS = [
 ]
 HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider"])]
 
-# "before" is how the agent was first written. "final" also marks a turn with no answer as an error.
+# "1-before" is how the agent was first written. "4-final" also marks a turn with no answer as an error.
 BATCHES = {
-    "before": {"reasoning": "dropped", "max_steps": 14, "inline_notices": False},
-    "wrong-fix": {"reasoning": "field", "max_steps": 14, "inline_notices": False},
-    "reasoning-kept": {"reasoning": "per host", "max_steps": 14, "inline_notices": False},
-    "final": {"reasoning": "per host", "max_steps": 40, "inline_notices": True},
+    "1-before": {"reasoning": "dropped", "max_steps": 14, "inline_notices": False},
+    "2-wrong-fix": {"reasoning": "field", "max_steps": 14, "inline_notices": False},
+    "3-reasoning-kept": {"reasoning": "per host", "max_steps": 14, "inline_notices": False},
+    "4-final": {"reasoning": "per host", "max_steps": 40, "inline_notices": True},
 }
-CONFIG = dict(BATCHES["final"])
+CONFIG = dict(BATCHES["4-final"])
 
 
 def fn(name, desc, **props):
