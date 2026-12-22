@@ -101,6 +101,8 @@ I ran this useless fix on five papers to see it in full traces. One right answer
 
 The same paper, before and after: batch 4 said "NOT CHECKED: 0". Batch 5 says "NOT LOOKED UP: 14 of 45 references have no DOI and were not searched for".
 
+The code count also catches a subtler case. In trace `07986ea364d14261a09c611fe53e55a4` the model said two references were unchecked. It had searched twice, but for text that is not in the reference list. All three references without a DOI had been skipped, and the last line says so.
+
 [SCREENSHOT 5: conversations 4-final-paper10-12230026 and 5-code-counts-paper10-12230203, last lines of the first answer]
 
 ### Before and after
@@ -130,7 +132,7 @@ Going from 30 to 28 in the last batch is not an improvement, and I would not rea
 
 - **It can get a date backwards.** In trace `c047f98954394b2fac41525167fb58b1` it says a retraction on 2023-07-31 came after publication on 2023-10-16. Every tool result was right. Code should compare those dates.
 - **It skips references without a DOI** on some long lists. It now says so, but it should search for them.
-- **Its thinking sometimes leaks into the answer** ("Thus answer: none."). Bedrock returned that text as the reply, not as reasoning.
+- **Its thinking sometimes leaks into the answer** ("Provide DOIs: none. NOT CHECKED: 0.None of the cited works had been formally retracted..."). Bedrock returned that text as the reply, not as reasoning.
 - **Three of the last 32 turns had no gradable answer.** Two answered in plain text without the required `DOIS:` line. One ran out of tokens, and now shows up as an error (`82081c290a594b169b7f04c40adfb4f5`).
 
 ## Traces and Screenshots
@@ -151,7 +153,7 @@ Everything above comes from these traces in my Sentry project:
 
 ## Bonus
 
-**Broken tool calls.** `gpt-oss-20b` on Bedrock sometimes leaks a control token into a tool name, such as `check_status<|channel|>commentary`. The first version answered "unknown tool" and lost a step. On the Converse API it is worse: Bedrock refuses its own output when you send it back. I now clean the name and record the original on the span.
+**Broken tool calls.** `gpt-oss-20b` on Bedrock sometimes leaks a control token into a tool name, such as `check_status<|channel|>commentary`. In the first version that call failed and cost a step. On the Converse API it is worse: Bedrock refuses its own output when you send it back. I now clean the name and record the original on the span.
 
 **Wasted tokens.** In the first version, 592,689 of 1,248,203 tokens (47%) went to model calls whose only result was a lookup already made in that turn. In the last batch it was 4,715 of 509,839 (1%).
 
