@@ -1,4 +1,4 @@
-"""python run.py <label> [n]: one two-turn conversation per paper in papers.json, traced and graded against known answers."""
+"""python run.py <batch> [n]: one two-turn conversation per paper in papers.json, traced and graded against known answers."""
 import json, os, re, sys, time
 
 import sentry_sdk
@@ -6,6 +6,7 @@ import sentry_sdk
 import agent, tracing
 
 label, n = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else None
+agent.CONFIG.update(agent.BATCHES[label])
 os.makedirs("runs", exist_ok=True)
 live, lost = tracing.init(label, f"runs/{label}.spans.jsonl")
 session = time.strftime("%m%d%H%M")

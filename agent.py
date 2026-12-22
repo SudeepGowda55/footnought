@@ -5,21 +5,27 @@ import sentry_sdk
 import sentry_sdk.ai
 
 NAME = "footnought"
-MAX_STEPS = 14
 SYSTEM = """You check the reference list of a published paper for work that has been retracted.
 Use the tools for every fact; do not answer from memory. Cover the whole reference list. References without a DOI can be looked up with find_doi.
 Only a retraction counts. Corrections and expressions of concern are not retractions.
 Finish every answer with two lines:
 DOIS: the DOIs your answer names as retracted, comma separated, or none
 NOT CHECKED: how many references you could not check"""
-
 # Same open weights on two hosts. Groq's free tier stops at 100 requests a day, then Bedrock takes over.
 HOSTS = [
     {"provider": "groq", "url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-20b", "key": "GROQ_API_KEY"},
     {"provider": "aws.bedrock", "url": "https://bedrock-runtime.ap-southeast-2.amazonaws.com/openai/v1", "model": "openai.gpt-oss-20b-1:0", "key": "AWS_BEARER_TOKEN_BEDROCK"},
 ]
 HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider"])]
-KEEP_REASONING = os.environ.get("KEEP_REASONING", "1") == "1"
+
+# "before" is how the agent was first written. "final" also marks a turn with no answer as an error.
+BATCHES = {
+    "before": {"reasoning": "dropped", "max_steps": 14, "inline_notices": False},
+    "wrong-fix": {"reasoning": "field", "max_steps": 14, "inline_notices": False},
+    "reasoning-kept": {"reasoning": "per host", "max_steps": 14, "inline_notices": False},
+    "final": {"reasoning": "per host", "max_steps": 40, "inline_notices": True},
+}
+CONFIG = dict(BATCHES["final"])
 
 
 def fn(name, desc, **props):
@@ -34,6 +40,17 @@ TOOLS = [
     fn("find_doi", "Look up the DOI of a reference from its text. Returns the closest matches.", text={"type": "string"}),
     fn("check_status", "Retractions, corrections and other notices recorded for a list of DOIs.", dois={"type": "array", "items": DOI}),
 ]
+
+INLINE = [
+    TOOLS[0],
+    fn("list_references", "The reference list of a paper, with the retractions, corrections and other notices already looked up for every reference that has a DOI. Those need no further check.", doi=DOI),
+    fn("find_doi", "Look up a reference that has no DOI from its text. Returns the closest matches, each with its status already looked up.", text={"type": "string"}),
+]
+
+
+def tools():
+    return INLINE if CONFIG["inline_notices"] else TOOLS
+
 
 # ---- tools (Crossref, which carries the Retraction Watch data) ----
 
@@ -73,23 +90,35 @@ def list_references(doi):
     for i, r in enumerate(crossref("works/" + q(doi)).get("reference", []), 1):
         text = r.get("unstructured") or " ".join(str(r[k]) for k in ("author", "year", "article-title", "volume-title", "journal-title", "volume", "first-page") if r.get(k))
         out.append({"n": i, "doi": r.get("DOI"), "text": text[:160]})
+    if CONFIG["inline_notices"]:
+        status = {m["DOI"].lower(): notices(m) for m in by_doi([r["doi"] for r in out if r["doi"]])}
+        for r in out:
+            if r["doi"]:
+                r["status"] = status.get(r["doi"].lower(), "not checked, unknown DOI")
     return out
 
 
+def notices(m):
+    return "; ".join(sorted({f"{u['type']} {day(u['updated'])}" for u in m.get("updated-by", [])})) or "checked, no notices"
+
+
 def find_doi(text):
-    items = crossref(f"works?query.bibliographic={q(text)}&rows=3&select=DOI,title,published,author")["items"]
+    items = crossref(f"works?query.bibliographic={q(text)}&rows=3&select=DOI,title,published,author,updated-by")["items"]
     return [{"doi": m["DOI"], "title": (m.get("title") or [""])[0][:120], "published": day(m.get("published")),
-             "author": (m.get("author") or [{}])[0].get("family")} for m in items]
+             "author": (m.get("author") or [{}])[0].get("family"), **({"status": notices(m)} if CONFIG["inline_notices"] else {})} for m in items]
+
+
+def by_doi(dois):
+    for i in range(0, len(dois), 20):
+        yield from crossref(f"works?filter={','.join('doi:' + q(d) for d in dois[i:i + 20])}&rows=100&select=DOI,title,updated-by")["items"]
 
 
 def check_status(dois):
     found, updates = [], []
-    for i in range(0, len(dois), 20):
-        flt = ",".join("doi:" + q(d) for d in dois[i:i + 20])
-        for m in crossref(f"works?filter={flt}&rows=100&select=DOI,title,updated-by")["items"]:
-            found.append(m["DOI"])
-            for u in m.get("updated-by", []):
-                updates.append({"doi": m["DOI"], "title": (m.get("title") or [""])[0][:120], "type": u["type"], "date": day(u["updated"])})
+    for m in by_doi(dois):
+        found.append(m["DOI"])
+        for u in m.get("updated-by", []):
+            updates.append({"doi": m["DOI"], "title": (m.get("title") or [""])[0][:120], "type": u["type"], "date": day(u["updated"])})
     return {"checked": len(found), "notices": updates}
 
 
@@ -101,15 +130,7 @@ FUNCS = {f.__name__: f for f in (get_paper, list_references, find_doi, check_sta
 def outgoing(messages):
     """What the model gets back of its own reasoning: nothing (before), or the reasoning of the current turn (after)."""
     turn = max(i for i, m in enumerate(messages) if m["role"] == "user")
-    return [m if KEEP_REASONING and i > turn else {k: v for k, v in m.items() if k != "reasoning"} for i, m in enumerate(messages)]
-
-
-def wire(host, m):
-    """Groq reads a `reasoning` field. Bedrock accepts that field, answers 200 and ignores it; it only reads the tag."""
-    if host["provider"] == "aws.bedrock" and m.get("reasoning"):
-        m = {**m, "content": f"<reasoning>{m['reasoning']}</reasoning>" + (m.get("content") or "")}
-        del m["reasoning"]
-    return m
+    return [m if CONFIG["reasoning"] != "dropped" and i > turn else {k: v for k, v in m.items() if k != "reasoning"} for i, m in enumerate(messages)]
 
 
 def parts(m):
@@ -124,11 +145,52 @@ def parts(m):
     return {"role": m["role"], "parts": p}
 
 
-def request(host, messages):
-    body = {"model": host["model"], "messages": [{"role": "system", "content": SYSTEM}] + [wire(host, m) for m in messages], "tools": TOOLS, "max_tokens": 2000, "temperature": 0}
-    req = urllib.request.Request(host["url"] + "/chat/completions", json.dumps(body).encode(), {
-        "Authorization": "Bearer " + os.environ[host["key"]], "Content-Type": "application/json", "User-Agent": "footnought/0.1"})
+def post(url, key, body):
+    req = urllib.request.Request(url, json.dumps(body).encode(), {
+        "Authorization": "Bearer " + os.environ[key], "Content-Type": "application/json", "User-Agent": "footnought/0.1"})
     return json.load(urllib.request.urlopen(req, timeout=120))
+
+
+def request(host, messages):
+    if host["provider"] == "aws.bedrock" and CONFIG["reasoning"] == "per host":
+        return converse(host, messages)
+    return post(host["url"] + "/chat/completions", host["key"], {
+        "model": host["model"], "messages": [{"role": "system", "content": SYSTEM}] + messages, "tools": tools(), "max_tokens": 2000, "temperature": 0})
+
+
+def converse(host, messages):
+    """Bedrock's own API, in and out of the OpenAI shape. Its OpenAI-style endpoint accepts reasoning fields and ignores them; this one reads them."""
+    out = []
+    for m in messages:
+        if m["role"] == "tool":
+            block = [{"toolResult": {"toolUseId": m["tool_call_id"], "content": [{"text": m["content"]}]}}]
+        else:
+            block = [{"reasoningContent": {"reasoningText": {"text": m["reasoning"]}}}] if m.get("reasoning") else []
+            block += [{"text": m["content"]}] if m.get("content") else []
+            block += [{"toolUse": {"toolUseId": c["id"], "name": c["function"]["name"], "input": json.loads(c["function"]["arguments"])}} for c in m.get("tool_calls") or []]
+        role = "assistant" if m["role"] == "assistant" else "user"
+        if out and out[-1]["role"] == role:
+            out[-1]["content"] += block
+        else:
+            out.append({"role": role, "content": block})
+    r = post(f"{host['url'].removesuffix('/openai/v1')}/model/{host['model']}/converse", host["key"], {
+        "system": [{"text": SYSTEM}], "messages": out, "inferenceConfig": {"maxTokens": 2000, "temperature": 0},
+        "toolConfig": {"tools": [{"toolSpec": {"name": f["name"], "description": f["description"], "inputSchema": {"json": f["parameters"]}}} for f in (t["function"] for t in tools())]}})
+    m, u = {"role": "assistant", "content": "", "reasoning": "", "tool_calls": []}, r["usage"]
+    for b in r["output"]["message"]["content"]:
+        if "reasoningContent" in b:
+            m["reasoning"] += b["reasoningContent"]["reasoningText"]["text"]
+        elif "toolUse" in b:
+            raw = b["toolUse"]["name"]
+            name = raw.split("<|")[0]  # gpt-oss sometimes leaks "<|channel|>commentary" here, and Converse rejects its own output next turn
+            if name != raw:
+                sentry_sdk.get_current_span().set_attribute("agent.leaked_tool_name", raw)
+            m["tool_calls"].append({"id": b["toolUse"]["toolUseId"], "type": "function", "function": {"name": name, "arguments": json.dumps(b["toolUse"]["input"])}})
+        else:
+            m["content"] += b["text"]
+    finish = {"tool_use": "tool_calls", "end_turn": "stop", "max_tokens": "length"}.get(r["stopReason"], r["stopReason"])
+    return {"id": None, "model": host["model"], "choices": [{"message": m, "finish_reason": finish}],
+            "usage": {"prompt_tokens": u["inputTokens"], "completion_tokens": u["outputTokens"], "total_tokens": u["totalTokens"]}}
 
 
 def chat(messages):
@@ -139,7 +201,7 @@ def chat(messages):
         with sentry_sdk.start_span(name=f"chat {host['model']}", attributes={
             "sentry.op": "gen_ai.chat", "gen_ai.operation.name": "chat", "gen_ai.provider.name": host["provider"],
             "gen_ai.request.model": host["model"], "gen_ai.agent.name": NAME, "gen_ai.request.temperature": 0.0, "gen_ai.request.max_tokens": 2000,
-            "gen_ai.system_instructions": SYSTEM, "gen_ai.tool.definitions": json.dumps([t["function"] for t in TOOLS]),
+            "gen_ai.system_instructions": SYSTEM, "gen_ai.tool.definitions": json.dumps([t["function"] for t in tools()]),
             "gen_ai.input.messages": json.dumps([parts(m) for m in messages]),
         }) as span:
             try:
@@ -149,9 +211,9 @@ def chat(messages):
                 span.set_attribute("error.type", str(e.code))
                 span.set_attribute("error.message", re.sub(r"org_\w+", "org_[hidden]", e.read().decode())[:500])
                 failures += e.code != 429
-                if failures > 2 or 400 <= e.code < 500 and e.code != 429:
+                if failures > 2 or 400 <= e.code < 500 and e.code not in (413, 429):
                     raise
-                wait = float(e.headers.get("retry-after") or 5)
+                wait = 999 if e.code == 413 else float(e.headers.get("retry-after") or 5)  # 413: prompt over Groq's free per-minute size
             else:
                 m, u = r["choices"][0]["message"], r["usage"]
                 m["reasoning"] = m.get("reasoning") or ""
@@ -160,8 +222,13 @@ def chat(messages):
                 if found:
                     m["reasoning"], m["content"] = found[1], m["content"][found.end():]
                 span.set_attribute("gen_ai.response.model", r["model"])
-                span.set_attribute("gen_ai.response.id", r["id"])
+                if r["id"]:
+                    span.set_attribute("gen_ai.response.id", r["id"])
                 span.set_attribute("gen_ai.response.finish_reasons", json.dumps([r["choices"][0]["finish_reason"]]))
+                if CONFIG["inline_notices"] and r["choices"][0]["finish_reason"] == "length":  # cut off mid-reply: not an answer
+                    span.status = "error"
+                    span.set_attribute("error.type", "length")
+                    m["content"] = ""
                 span.set_attribute("gen_ai.output.messages", json.dumps([parts(m)]))
                 span.set_attribute("gen_ai.usage.input_tokens", u["prompt_tokens"])
                 span.set_attribute("gen_ai.usage.output_tokens", u["completion_tokens"])
@@ -199,10 +266,10 @@ def ask(history, question, conversation, grade=None):
     history.append({"role": "user", "content": question})
     with sentry_sdk.start_span(name=f"invoke_agent {NAME}", attributes={
         "sentry.op": "gen_ai.invoke_agent", "gen_ai.operation.name": "invoke_agent", "gen_ai.agent.name": NAME,
-        "gen_ai.request.model": HOSTS[0]["model"], "gen_ai.input.messages": json.dumps([parts(history[-1])]), "keep_reasoning": KEEP_REASONING,
+        "gen_ai.request.model": HOSTS[0]["model"], "gen_ai.input.messages": json.dumps([parts(history[-1])]), **{f"agent.{k}": v for k, v in CONFIG.items()},
     }) as span:
         answer = ""
-        for _ in range(MAX_STEPS):
+        for step in range(1, CONFIG["max_steps"] + 1):
             m = chat(history)
             history.append(m)
             if not m.get("tool_calls"):
@@ -210,6 +277,10 @@ def ask(history, question, conversation, grade=None):
                 break
             for call in m["tool_calls"]:
                 history.append(run_tool(call))
+        span.set_attribute("agent.steps", step)
+        if CONFIG["inline_notices"] and not answer:
+            span.status = "error"
+            span.set_attribute("error.type", "no_answer")
         span.set_attribute("gen_ai.output.messages", json.dumps([{"role": "assistant", "parts": [{"type": "text", "content": answer}]}]))
         for k, v in (grade(answer) if grade else {}).items():
             span.set_attribute(k, v)

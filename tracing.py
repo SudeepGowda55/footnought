@@ -24,5 +24,5 @@ def init(environment, path):
             super().record_lost_event(reason, *args, **kw)
 
     # With no DSN the SDK records nothing, so give it a dummy one and never send.
-    sentry_sdk.init(dsn=os.environ.get("SENTRY_DSN") or "https://local@o0.ingest.sentry.io/0", traces_sample_rate=1.0, environment=environment, transport=Tee)
+    sentry_sdk.init(dsn=os.environ.get("SENTRY_DSN") or "https://local@o0.ingest.sentry.io/0", traces_sample_rate=1.0, environment=environment, transport=Tee, server_name="footnought")
     return live, lost
