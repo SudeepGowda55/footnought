@@ -107,8 +107,8 @@ function show(i) {
       : `${Math.round(run.seconds)} seconds and ${run.frames.length} model calls, down from ${Math.round(D.before.seconds)} and ${D.before.frames.length}. The model got its own reasoning back at every step.`), again);
   } else {
     const t = f.tools[0], thought = f.said.filter(s => s.kind === "reasoning"), wrote = f.said.filter(s => s.kind === "text");
-    foot("a", before ? "What it thought (thrown away before the next step)" : thought.length ? "What it thought (sent back at the next step)" : "What it wrote (sent back at the next step)",
-      ...(thought.length ? thought : wrote).map(s => p(...withMark(s.text))));
+    foot("a", !t ? "What it thought, then the answer it wrote" : before ? "What it thought (thrown away before the next step)" : thought.length ? "What it thought (sent back at the next step)" : "What it wrote (sent back at the next step)",
+      ...(t && thought.length ? thought : f.said).map(s => p(...withMark(s.text))));
     if (!t) foot("b", "What it called", p("Nothing more. It had what it needed and wrote the answer."));
     else {
       const count = t.name === "find_doi" ? searches(run, t.refs[0], at) : 0;
