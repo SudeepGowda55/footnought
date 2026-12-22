@@ -49,7 +49,7 @@ I used the Python SDK (3.1.0) with manual spans, following Sentry's `gen_ai` con
 | Crashed (Bedrock returned 500 three times) | 1 |
 | Median time per turn | 57.7 s |
 | Tokens in / out | 1,110,981 / 137,222 |
-| Cost at Bedrock's list price | $0.119 |
+| Cost at Bedrock's list price, cached tokens in full | $0.119 |
 
 The 18 silent turns were the worry. The agent returned an empty string and all 18 agent spans had status `ok`. Nothing looked broken.
 
@@ -124,7 +124,7 @@ The code count also catches a subtler case. In trace `07986ea364d14261a09c611fe5
 | Slowest turn, seconds | 119.9 | 98.0 | 94.5 | 151.5 | 107.7 |
 | Cost, USD | 0.1189 | 0.1015 | 0.0545 | 0.056 | 0.0426 |
 
-A turn is right only if it names exactly the retracted DOIs. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price of $0.07 in and $0.30 out per million tokens. Time includes the pauses I add to stay within Crossref's limit of one request a second.
+A turn is right only if it names exactly the retracted DOIs. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price of $0.07 in and $0.30 out per million tokens. Sentry shows the same cost for every batch here except the first, where it estimates $0.063 instead of $0.119. The tokens match. Bedrock reported 793,504 of that batch's input tokens as cached, and Sentry counts those as free, while I priced them in full. So the saving from batch 1 to batch 5 is 64% by my count and 33% by Sentry's. Time includes the pauses I add to stay within Crossref's limit of one request a second.
 
 Going from 30 to 28 in the last batch is not an improvement, and I would not read much into it either way. The same question can go differently from run to run. The big change is the reasoning.
 

@@ -62,7 +62,7 @@ Two transport fixes went into every batch after an early local trial: retries fo
 
 `2-wrong-fix` ran on five papers: 1 right of 10, the same as `1-before` on those five. `runs/*.results.jsonl` has every answer with its trace ID.
 
-"No answer" means no gradable `DOIS:` line. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price for this model ($0.07 in, $0.30 out per million tokens). Seconds include the pauses that keep the agent inside Crossref's limit of one request a second.
+"No answer" means no gradable `DOIS:` line. Repeats are tool calls with the same words as an earlier call in the same turn. Cost uses Bedrock's list price for this model ($0.07 in, $0.30 out per million tokens). Bedrock reported 793,504 input tokens of `1-before` as cached. They are priced in full here; Sentry counts them as free and estimates $0.0634 for that batch. Seconds include the pauses that keep the agent inside Crossref's limit of one request a second.
 
 ## Known limits
 
