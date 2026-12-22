@@ -5,6 +5,8 @@ import sentry_sdk
 
 import agent, tracing
 
+if len(agent.HOSTS) < 2:
+    raise SystemExit("The probe compares both hosts: set GROQ_API_KEY and AWS_BEARER_TOKEN_BEDROCK, and leave HOST unset.")
 live, lost = tracing.init("0-probe", "runs/0-probe.spans.jsonl")
 THOUGHT = "Plan: look up reference 1, then 2, then 3. Reference 1 is done and had no match, so do not look it up again. " * 6
 for host, api in ((agent.HOSTS[0], "openai-style"), (agent.HOSTS[-1], "openai-style"), (agent.HOSTS[-1], "converse")):

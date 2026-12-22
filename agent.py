@@ -16,7 +16,9 @@ HOSTS = [
     {"provider": "groq", "url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-20b", "key": "GROQ_API_KEY"},
     {"provider": "aws.bedrock", "url": "https://bedrock-runtime.ap-southeast-2.amazonaws.com/openai/v1", "model": "openai.gpt-oss-20b-1:0", "key": "AWS_BEARER_TOKEN_BEDROCK"},
 ]
-HOSTS = [h for h in HOSTS if h["provider"] == os.environ.get("HOST", h["provider"])]
+HOSTS = [h for h in HOSTS if os.environ.get(h["key"]) and h["provider"] == os.environ.get("HOST", h["provider"])]
+if not HOSTS:
+    raise SystemExit("Set GROQ_API_KEY or AWS_BEARER_TOKEN_BEDROCK first. If HOST is set, it must be groq or aws.bedrock and match a key you set.")
 
 # "1-before" is how the agent was first written. From "4-final" on, the code also marks a turn with no answer as an error.
 BATCHES = {
@@ -198,7 +200,7 @@ def converse(host, messages):
 
 
 def chat(messages):
-    """One model reply. Waits out short rate limits; moves to the next host when a daily cap is hit."""
+    """One model reply. Waits out short rate limits; at a daily cap it moves to the next host, or stops if there is none."""
     messages, failures = outgoing(messages), 0
     while True:
         host = HOSTS[0]
@@ -217,7 +219,8 @@ def chat(messages):
                 failures += e.code != 429
                 if failures > 2 or 400 <= e.code < 500 and e.code not in (413, 429):
                     raise
-                wait = 999 if e.code == 413 else float(e.headers.get("retry-after") or 5)  # 413: prompt over Groq's free per-minute size
+                too_long = e.code == 413  # prompt over Groq's free per-minute size
+                wait = 999 if too_long else float(e.headers.get("retry-after") or 5)
             else:
                 m, u = r["choices"][0]["message"], r["usage"]
                 m["reasoning"] = m.get("reasoning") or ""
@@ -243,6 +246,9 @@ def chat(messages):
                 return {k: m[k] for k in ("role", "reasoning", "content", "tool_calls") if m.get(k)}
         if wait > 60 and len(HOSTS) > 1:
             HOSTS.pop(0)  # daily cap: use the next host for the rest of this process
+        elif wait > 60:
+            raise SystemExit(f"This paper is too long for one request to {host['provider']}. Use the other host (see README)." if too_long else
+                             f"{host['provider']} has reached its usage limit and takes the next request in {wait / 60:.0f} minutes. A paper needs several, so wait longer or use the other host (see README).")
         else:
             time.sleep(wait + 1)
 
