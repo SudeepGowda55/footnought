@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>footnought · find the retracted papers in a reference list</title>
+<meta name="description" content="footnought reads a paper's reference list and says which cited works have been retracted. Replay a recorded run before and after the fix.">
+<link rel="canonical" href="https://footnought.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="footnought · find the retracted papers in a reference list">
+<meta property="og:description" content="footnought reads a paper's reference list and says which cited works have been retracted. Replay a recorded run before and after the fix.">
+<meta property="og:url" content="https://footnought.vercel.app/">
+<meta property="og:image" content="https://footnought.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Reference numbers 1 to 33 of one paper, with number 5 circled twelve times">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://footnought.vercel.app/og.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#replay">Skip to the replay</a>
+<header>
+  <a class="name" href="#top" aria-label="footnought, top of the page">footnought<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="6" ry="7.5"/></svg></a>
+  <nav aria-label="Sections">
+    <a href="#replay">Replay</a>
+    <a href="#numbers">Numbers</a>
+    <a href="#answers">Answers</a>
+    <a href="#run">Run it</a>
+  </nav>
+  <a class="gh" href="https://github.com/SudeepGowda55/footnought" target="_blank" rel="noreferrer" aria-label="GitHub repository"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></a>
+</header>
+
+<main id="top">
+  <div class="intro">
+    <h1 id="headline">Find the retracted papers in a reference list.</h1>
+    <div>
+      <p>footnought is an agent for authors, reviewers and editors. Give it a paper's DOI and it tells you which of the cited works have been retracted.</p>
+      <p>Its first version got stuck. Below are two recorded runs, not live ones, on the same paper with 33 references: before and after the fix.</p>
+    </div>
+  </div>
+
+  <section id="replay" aria-label="Replay of two recorded runs">
+    <div class="field" id="field" role="group" aria-label="The 33 references of the paper. Arrow keys move between them."></div>
+    <p class="note" id="note" aria-live="polite"></p>
+
+    <div class="controls">
+      <fieldset class="runs">
+        <legend class="vh">Which run</legend>
+        <label><input type="radio" name="run" value="before" checked><span>Before the fix</span></label>
+        <label><input type="radio" name="run" value="after"><span>After the fix</span></label>
+      </fieldset>
+      <button class="play" id="play" type="button">Play</button>
+      <button class="step" id="prev" type="button" aria-label="Previous step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1 3 6l5 5"/></svg></button>
+      <div class="scrub">
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <input type="range" id="range" min="0" step="1" value="0" aria-label="Step of the recorded run">
+      </div>
+      <button class="step" id="next" type="button" aria-label="Next step"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 1 5 5-5 5"/></svg></button>
+      <output class="clock" id="clock" for="range"></output>
+    </div>
+
+    <div class="feet" id="feet">
+      <div><h2 id="ha"></h2><div class="scroll" id="a" tabindex="0" role="region" aria-labelledby="ha"></div></div>
+      <div><h2 id="hb"></h2><div class="scroll" id="b" tabindex="0" role="region" aria-labelledby="hb"></div></div>
+      <div><h2 id="hc"></h2><div class="scroll" id="c" tabindex="0" role="region" aria-labelledby="hc"></div></div>
+    </div>
+    <p class="source" id="source"></p>
+  </section>
+
+  <section class="cause">
+    <h2>It kept its calls and lost its reasons.</h2>
+    <div>
+      <p>The first version sent the model its own tool calls after every step, but not the reasoning behind them. Each step saw the search and its result, never the thought "that did not work, move on". So it searched again.</p>
+      <p>The fix was to send the reasoning back. That also meant moving to Amazon Bedrock's Converse API, because the first endpoint accepted the reasoning and ignored it. The control batch below made the same move with the reasoning still left out, and it did no better.</p>
+    </div>
+  </section>
+
+  <section id="numbers">
+    <h2>Before and after, on 16 papers</h2>
+    <p class="lead">Two questions per paper make 32 turns in each batch. Each mark is one turn. A script with no model in it worked out the right answers first.</p>
+    <ul class="key">
+      <li><i class="t right"></i>Right</li><li><i class="t wrong"></i>Wrong</li><li><i class="t no-answer"></i>No answer</li><li><i class="t crashed"></i>Crashed</li>
+    </ul>
+    <div class="wide" tabindex="0" role="region" aria-label="Results per batch, scrolls sideways on small screens"><table id="table"></table></div>
+    <p class="small">The step from 30 to 28 is not an improvement. In batch 4 the agent sometimes said it had checked everything when it had not, so in batch 5 code writes that line. The same question can also go differently from run to run. A repeated lookup is a tool call with the same words as an earlier one in the same turn. Cost uses Bedrock's list price. Seconds include the pauses for Crossref's rate limit.</p>
+  </section>
+
+  <section id="answers">
+    <h2>All 16 papers, last batch</h2>
+    <p class="lead">Open a paper to read both recorded answers word for word. Some begin with the model's own thinking, because Bedrock returned it as reply text. One gets a date backwards, and three have no answer that can be graded.</p>
+    <div id="papers"></div>
+  </section>
+
+  <section id="run">
+    <h2>Run it on your own paper</h2>
+    <div class="runit">
+      <div class="code">
+        <pre tabindex="0" id="cmd">git clone https://github.com/SudeepGowda55/footnought
+cd footnought
+python3 -m venv .venv
+.venv/bin/pip install sentry-sdk==3.1.0
+export GROQ_API_KEY=...
+.venv/bin/python ask.py 10.1177/14613484211032760</pre>
+        <button type="button" id="copy">Copy the commands</button>
+      </div>
+      <div>
+        <p>You need Python and a free Groq key, or an Amazon Bedrock key in <code>AWS_BEARER_TOKEN_BEDROCK</code>. Put any DOI on the last line, then type follow-up questions.</p>
+        <p>Set <code>SENTRY_DSN</code> to send the traces to your own Sentry project. Without it they are saved on your disk.</p>
+        <p><a class="repo" href="https://github.com/SudeepGowda55/footnought" target="_blank" rel="noreferrer">Open the repository</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Everything on this page was recorded from real runs on 22 and 23 December 2026. Nothing here is live. Author names in the recorded text are replaced with [author].</p>
+  <p>Citing a paper that was retracted is not misconduct. Many of these works were cited before the retraction.</p>
+  <p>The agent runs the open model gpt-oss-20b. The retraction records are public Crossref data, which includes Retraction Watch. Built by Sudeep for the <a href="https://dev.to/challenges/sentry-2026-12-02" target="_blank" rel="noreferrer">Sentry Agent Tracing Challenge</a>.</p>
+</footer>
+<noscript><p class="noscript">The replay and the tables need JavaScript. The same results are in the README of the repository.</p></noscript>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
