@@ -67,7 +67,7 @@ $("field").onkeydown = e => {
   refs[to].focus();
 };
 function legend() {
-  $("note").replaceChildren("Hollow number: no DOI in the list. ", el("b", {}, "Pink ring: one search for it. "), "Green line: checked for a retraction. Dark block: retracted.");
+  $("note").replaceChildren("Hollow number: no DOI in the list. ", el("b", {}, "Pink ring: one search for it. "), "Green line: DOI sent to the status check. Dark block: retraction found.");
 }
 
 const p = (...kids) => el("p", {}, ...kids);
