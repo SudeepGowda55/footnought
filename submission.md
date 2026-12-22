@@ -14,9 +14,9 @@ It is for authors checking a manuscript, reviewers and editors. The facts are pu
 
 - **Model:** `gpt-oss-20b`, open weights, served by Amazon Bedrock for every batch below. The agent can also use Groq's free tier.
 - **Harness:** one plain Python loop, no framework.
-- **Tools:** `get_paper`, `list_references`, `find_doi`, `check_status`, all on the public Crossref API.
+- **Tools:** `get_paper`, `list_references`, `find_doi`, and at first `check_status`, all on the public Crossref API.
 
-I ran it on 16 real papers with two questions each, so 32 turns per batch. A script with no model in it worked out the right answers first, and every trace carries its grade.
+I ran it on 16 real papers with two questions each, so 32 turns per batch. A script with no model in it worked out the right answers first, and every finished trace carries its grade.
 
 ## Demo
 
@@ -51,7 +51,7 @@ I used the Python SDK (3.1.0) with manual spans, following Sentry's `gen_ai` con
 | Tokens in / out | 1,110,981 / 137,222 |
 | Cost at Bedrock's list price | $0.119 |
 
-The 18 silent turns were the worry. The agent returned an empty string and every one of those runs had status `ok`. Nothing looked broken.
+The 18 silent turns were the worry. The agent returned an empty string and all 18 agent spans had status `ok`. Nothing looked broken.
 
 ### What went wrong
 
@@ -67,7 +67,7 @@ It wrote that, and called `find_doi` with the same text. At step 9 it did check 
 
 [SCREENSHOT 2: trace 9857e097, AI Spans, the column of identical find_doi calls]
 
-[SCREENSHOT 3: the same trace, the chat span whose reasoning says "We need to break out"]
+[SCREENSHOT 3: the same trace, the chat span with 2,575 input tokens, whose reasoning says "We need to break out"]
 
 The bug was mine. My loop kept the model's tool calls in the history but threw its reasoning away. So each step saw the search and its result, but not the thought "that did not work, move on". The next step began again from "We need to check each reference". Across the batch, 118 of 255 tool calls repeated a lookup already made in that turn.
 
@@ -87,13 +87,13 @@ I found this with a small probe before I ran the batches, and then traced it pro
 
 I ran this useless fix on five papers to see it in full traces. One right answer out of ten, the same as the first version got on those papers.
 
-**3. It copied DOIs by hand until it broke.** In an early local trial, before these batches, on a paper with 44 references, the agent remembered everything but had to retype the DOIs into `check_status`. It started repeating the list, hit the 2,000 token limit and returned the half-finished list as its answer. The finish reason on the chat span was `length`; the status was still `ok`.
+**3. It copied DOIs by hand until it broke.** Trace `96f124b22e37410090c56b866589c343` is from the batch where the agent does remember its thoughts. It had to retype all the DOIs into `check_status`. Instead it wrote the list out again and again, hit the 2,000 token limit in the middle of a DOI, and that text became its answer. The finish reason on the last chat span is `length`. The status was still `ok`.
 
 **4. My own fix made it overclaim.** More on that below.
 
 ### How I fixed it
 
-**Return the reasoning in a way the host reads.** On Bedrock that meant switching to the Converse API. To be sure the new API was not the real cause, I ran a control: Converse, with the reasoning still left out. It scored 12 of 32 with 104 repeated lookups, no better than the first version. With the reasoning sent back: 27 of 32, and 3 repeats.
+**Return the reasoning in a way the host reads.** On Bedrock I switched to the Converse API, which has a proper field for it. To be sure the new API was not the real cause, I ran a control: Converse, with the reasoning still left out. It scored 12 of 32 with 104 repeated lookups, no better than the first version. With the reasoning sent back: 27 of 32, and 3 repeats.
 
 **Stop using the model as a wire between two tools.** `list_references` and `find_doi` now return each paper's retraction status themselves. I raised the step limit from 14 to 40, and a turn that ends with no answer is now marked as an error in Sentry.
 
@@ -103,7 +103,7 @@ The same paper, before and after: batch 4 said "NOT CHECKED: 0". Batch 5 says "N
 
 The code count also catches a subtler case. In trace `07986ea364d14261a09c611fe53e55a4` the model said two references were unchecked. It had searched twice, but for text that is not in the reference list. All three references without a DOI had been skipped, and the last line says so.
 
-[SCREENSHOT 5: conversations 4-final-paper10-12230026 and 5-code-counts-paper10-12230203, last lines of the first answer]
+[SCREENSHOT 5: the invoke_agent spans of traces bbd15cbc8eac4b71a77343d95bc92f02 (batch 4) and 84a8ff58e5f540a48a58a401f56ae734 (batch 5), last line of the output]
 
 ### Before and after
 
@@ -128,10 +128,13 @@ A turn is right only if it names exactly the retracted DOIs. Repeats are tool ca
 
 Going from 30 to 28 in the last batch is not an improvement, and I would not read much into it either way. The same question can go differently from run to run. The big change is the reasoning.
 
+This is not a rule for every agent. [Another entry in this challenge](https://dev.to/herdin72/my-scam-checker-agent-said-no-reports-for-4-known-scam-numbers-the-tool-never-threw-an-error-3nb6) removed the model's thoughts from the history and used 56% fewer input tokens with the same verdicts, on a job with short runs. Mine takes many steps, and there the thoughts are the plan.
+
 ### What is still wrong
 
 - **It can get a date backwards.** In trace `c047f98954394b2fac41525167fb58b1` it says a retraction on 2023-07-31 came after publication on 2023-10-16. Every tool result was right. Code should compare those dates.
 - **It skips references without a DOI** on some long lists. It now says so, but it should search for them.
+- **The follow-up question does not see the corrected count.** Code adds that line to what the user reads, not to the chat history the model gets.
 - **Its thinking sometimes leaks into the answer** ("Provide DOIs: none. NOT CHECKED: 0.None of the cited works had been formally retracted..."). Bedrock returned that text as the reply, not as reasoning.
 - **Three of the last 32 turns had no gradable answer.** Two answered in plain text without the required `DOIS:` line. One ran out of tokens, and now shows up as an error (`82081c290a594b169b7f04c40adfb4f5`).
 
@@ -145,18 +148,21 @@ Everything above comes from these traces in my Sentry project:
 | The same paper with the reasoning kept: 6 model calls, right answer | trace `348c0c796fff4c9db4dbef39ad7d0f58` |
 | Reasoning sent to Bedrock's OpenAI-style endpoint and ignored, 411 tokens | trace `2eecc12061384bd991970a598579a3f9` |
 | The same history on Converse, 629 tokens | trace `69a5a1755ff845a2b278ac9837021088` |
-| "NOT CHECKED: 0" with 14 references never searched for | conversation `4-final-paper10-12230026` |
-| The same paper with the count written by code | conversation `5-code-counts-paper10-12230203` |
+| The DOI list repeated until the token limit, status `ok` | trace `96f124b22e37410090c56b866589c343` |
+| "NOT CHECKED: 0" with 14 references never searched for | trace `bbd15cbc8eac4b71a77343d95bc92f02` |
+| The same paper with the count written by code | trace `84a8ff58e5f540a48a58a401f56ae734` |
 | A turn with no answer, now marked as an error | trace `82081c290a594b169b7f04c40adfb4f5` |
 
 [SCREENSHOT 6: Agents dashboard, environment 5-code-counts, next to the 1-before one]
 
 ## Bonus
 
-**Broken tool calls.** `gpt-oss-20b` on Bedrock sometimes leaks a control token into a tool name, such as `check_status<|channel|>commentary`. In the first version that call failed and cost a step. On the Converse API it is worse: Bedrock refuses its own output when you send it back. I now clean the name and record the original on the span.
+**Broken tool calls.** `gpt-oss-20b` on Bedrock sometimes leaks a control token into a tool name, such as `check_status<|channel|>commentary`. In the first version that call failed and cost a step. In a local trial on the Converse API it was worse: Bedrock rejected its own tool name when I sent it back, and the run crashed. I now clean the name and record the original on the span. That happened three times in the third batch, for example in trace `27c15a596a834191926ed7c6a5b29c2c`.
 
 **Wasted tokens.** In the first version, 592,689 of 1,248,203 tokens (47%) went to model calls whose only result was a lookup already made in that turn. In the last batch it was 4,715 of 509,839 (1%).
 
 **Conversations.** Each paper is a two-question conversation. That showed a cost I would have missed in single traces: when turn 1 ended with no answer, turn 2 usually started searching again. In the first version that happened after 10 of the 12 failed first turns, with up to 14 more tool calls.
+
+[SCREENSHOT 7: conversation 1-before-paper03-12222322, two questions, both searching for the same references]
 
 Everything here is public data about published papers. Citing a paper that was retracted is not misconduct, and many of these were cited before the retraction.

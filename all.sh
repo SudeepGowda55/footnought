@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs every batch and sends it to Sentry. Needs GROQ_API_KEY and/or AWS_BEARER_TOKEN_BEDROCK, and SENTRY_DSN.
-# HOST=groq or HOST=aws.bedrock pins one host; unset, Groq goes first and Bedrock takes over at its daily cap.
+# Pinned to Bedrock: the batches are about how Bedrock treats returned reasoning, and Groq's free tier is too small for them.
 . ./env.sh
+export HOST=aws.bedrock
 .venv/bin/python run.py 1-before 16
 .venv/bin/python run.py 2-wrong-fix 5
 .venv/bin/python run.py 3b-control 16
